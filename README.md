@@ -58,7 +58,7 @@ npm run dev
 ```
 Buka `http://localhost:5173`.
 
-Jika folder `api` kamu taruh di path lain (bukan `coffeezen-api`), ubah
+Jika folder `api` kamu taruh di path lain (bukan `api`), ubah
 `API_BASE_URL` di `src/config.js` supaya sesuai.
 
 > **Catatan CORS:** `api/cors.php` mengizinkan origin `http://localhost:5173`
