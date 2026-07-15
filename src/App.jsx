@@ -1,10 +1,12 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { C, bodyFont } from "./constants/theme";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 import Sidebar from "./components/Sidebar";
 import Topbar from "./components/Topbar";
 import ConfirmModal from "./components/ConfirmModal";
 import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
 import Dashboard from "./pages/Dashboard";
 import CafeList from "./pages/CafeList";
 import CafeDetail from "./pages/CafeDetail";
@@ -19,17 +21,45 @@ const TITLES = {
   profile: "Profil Saya",
 };
 
-export default function App() {
-  const [screen, setScreen] = useState("landing"); // landing | login | app
+function AppShell() {
+  const auth = useAuth();
+  const [screen, setScreen] = useState("landing"); // landing | login | register | app
   const [page, setPage] = useState("dashboard");
   const [cafeId, setCafeId] = useState(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [confirmData, setConfirmData] = useState(null);
 
+  // Jika token tersimpan masih valid (auto-login), langsung masuk ke app
+  useEffect(() => {
+    if (!auth.loading && auth.user && screen !== "app") {
+      setScreen("app");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auth.loading, auth.user]);
+
   const openCafe = (id) => {
     setCafeId(id);
     setPage("cafedetail");
   };
+
+  const handleReserved = (reservation) => {
+    setConfirmData(reservation);
+    auth.refreshUser(); // poin loyalti bertambah, ambil data user terbaru
+  };
+
+  const handleLogout = async () => {
+    await auth.logout();
+    setScreen("landing");
+    setPage("dashboard");
+  };
+
+  if (auth.loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" style={{ background: C.cream, ...bodyFont }}>
+        <p className="text-sm" style={{ color: C.coffee }}>Memuat CoffeeZen...</p>
+      </div>
+    );
+  }
 
   if (screen === "landing") {
     return <LandingPage goLogin={() => setScreen("login")} />;
@@ -38,8 +68,19 @@ export default function App() {
   if (screen === "login") {
     return (
       <LoginPage
-        goApp={() => { setScreen("app"); setPage("dashboard"); }}
+        goApp={() => setScreen("app")}
         goLanding={() => setScreen("landing")}
+        goRegister={() => setScreen("register")}
+      />
+    );
+  }
+
+  if (screen === "register") {
+    return (
+      <RegisterPage
+        goApp={() => setScreen("app")}
+        goLanding={() => setScreen("landing")}
+        goLogin={() => setScreen("login")}
       />
     );
   }
@@ -53,7 +94,7 @@ export default function App() {
         setPage={setPage}
         mobileOpen={mobileOpen}
         setMobileOpen={setMobileOpen}
-        goLanding={() => setScreen("landing")}
+        onLogout={handleLogout}
       />
       <div className="flex-1 min-w-0">
         <Topbar title={TITLES[page]} setMobileOpen={setMobileOpen} />
@@ -63,11 +104,11 @@ export default function App() {
           <CafeDetail
             cafeId={cafeId}
             back={() => setPage("cafelist")}
-            onConfirm={(data) => setConfirmData(data)}
+            onConfirm={handleReserved}
           />
         )}
         {page === "history" && <History />}
-        {page === "profile" && <Profile />}
+        {page === "profile" && <Profile onLogout={handleLogout} />}
       </div>
       <ConfirmModal
         data={confirmData}
@@ -75,5 +116,13 @@ export default function App() {
         onSeeHistory={() => { setConfirmData(null); setPage("history"); }}
       />
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppShell />
+    </AuthProvider>
   );
 }

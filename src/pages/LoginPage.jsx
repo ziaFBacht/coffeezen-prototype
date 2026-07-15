@@ -1,12 +1,32 @@
 import React, { useState } from "react";
-import { Coffee, Mail, ShieldCheck } from "lucide-react";
+import { Coffee, Mail, ShieldCheck, AlertCircle, Loader2 } from "lucide-react";
 import { C, displayFont, bodyFont } from "../constants/theme";
-import { CAFES } from "../data/cafes";
-import CafePhoto from "../components/CafePhoto";
+import { useAuth } from "../context/AuthContext";
 
-export default function LoginPage({ goApp, goLanding }) {
-  const [email, setEmail] = useState("myfaizbachtiar@gmail.com");
+export default function LoginPage({ goApp, goLanding, goRegister }) {
+  const { login } = useAuth();
+  const [email, setEmail] = useState("faizbachtiar@mail.com");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    if (!email || !password) {
+      setError("Email dan kata sandi wajib diisi.");
+      return;
+    }
+    setLoading(true);
+    try {
+      await login(email, password);
+      goApp();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen flex" style={{ background: C.cream, ...bodyFont }}>
@@ -20,15 +40,13 @@ export default function LoginPage({ goApp, goLanding }) {
           </h2>
           <p className="text-sm" style={{ color: C.latte }}>— Pengguna aktif CoffeeZen di Semarang</p>
         </div>
-        <div className="flex gap-4">
-          {CAFES.slice(0, 4).map((c) => (
-            <CafePhoto key={c.id} hue={c.hue} className="w-14 h-14 rounded-xl" />
-          ))}
+        <div className="text-xs px-4 py-3 rounded-xl" style={{ background: "rgba(255,255,255,0.08)", color: C.latte }}>
+          Akun demo: <strong>faizbachtiar@mail.com</strong> / <strong>coffeezen123</strong>
         </div>
       </div>
 
       <div className="flex-1 flex items-center justify-center p-8">
-        <div className="w-full max-w-sm">
+        <form onSubmit={handleSubmit} className="w-full max-w-sm">
           <div className="md:hidden flex items-center gap-2 mb-8 justify-center">
             <Coffee color={C.coffeeDeep} size={24} />
             <span className="text-lg font-extrabold" style={{ ...displayFont, color: C.ink }}>CoffeeZen</span>
@@ -36,10 +54,17 @@ export default function LoginPage({ goApp, goLanding }) {
           <h1 className="text-2xl font-black mb-1" style={{ ...displayFont, color: C.ink }}>Selamat datang kembali</h1>
           <p className="text-sm mb-8" style={{ color: C.coffee }}>Masuk untuk lanjut memesan mejamu.</p>
 
+          {error && (
+            <div className="flex items-center gap-2 px-4 py-3 rounded-xl mb-4 text-xs font-semibold" style={{ background: C.dangerBg, color: C.danger }}>
+              <AlertCircle size={15} /> {error}
+            </div>
+          )}
+
           <label className="text-xs font-bold mb-1.5 block" style={{ color: C.coffeeDeep }}>Email</label>
           <div className="flex items-center gap-2 px-4 py-3 rounded-xl mb-4" style={{ background: C.card, border: `1px solid ${C.latteDeep}` }}>
             <Mail size={16} color={C.coffee} />
             <input
+              type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="flex-1 outline-none text-sm bg-transparent"
@@ -65,17 +90,22 @@ export default function LoginPage({ goApp, goLanding }) {
           </div>
 
           <button
-            onClick={goApp}
-            className="w-full py-3.5 rounded-xl text-sm font-bold text-white mb-4 hover:opacity-90 transition"
+            type="submit"
+            disabled={loading}
+            className="w-full py-3.5 rounded-xl text-sm font-bold text-white mb-4 hover:opacity-90 transition flex items-center justify-center gap-2 disabled:opacity-60"
             style={{ background: C.coffeeDeep }}
           >
-            Masuk
+            {loading && <Loader2 size={16} className="animate-spin" />}
+            {loading ? "Memproses..." : "Masuk"}
           </button>
           <p className="text-xs text-center" style={{ color: C.coffee }}>
-            Belum punya akun? <span className="font-bold cursor-pointer" style={{ color: C.caramel }}>Daftar sekarang</span>
+            Belum punya akun?{" "}
+            <span onClick={goRegister} className="font-bold cursor-pointer" style={{ color: C.caramel }}>Daftar sekarang</span>
           </p>
-          <p className="text-[11px] text-center mt-6" style={{ color: C.latteDeep }}>Prototype UI — login tidak terhubung ke sistem autentikasi.</p>
-        </div>
+          <p className="text-[11px] text-center mt-6" style={{ color: C.latteDeep }}>
+            Login terhubung ke database MySQL melalui API PHP (XAMPP).
+          </p>
+        </form>
       </div>
     </div>
   );

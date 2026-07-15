@@ -9,7 +9,7 @@ const NAV_ITEMS = [
   { key: "profile", label: "Profil", icon: User },
 ];
 
-export default function Sidebar({ active, setPage, mobileOpen, setMobileOpen, goLanding }) {
+export default function Sidebar({ active, setPage, mobileOpen, setMobileOpen, onLogout }) {
   const content = (
     <div className="h-full flex flex-col justify-between py-6" style={{ background: C.coffeeDeep }}>
       <div>
@@ -42,7 +42,7 @@ export default function Sidebar({ active, setPage, mobileOpen, setMobileOpen, go
       </div>
       <div className="px-3">
         <button
-          onClick={goLanding}
+          onClick={onLogout}
           className="flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold w-full"
           style={{ color: C.latte }}
         >

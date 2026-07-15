@@ -1,11 +1,20 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Coffee, Sparkles, ArrowRight, ChevronRight, Calendar, Award } from "lucide-react";
 import { C, displayFont, bodyFont } from "../constants/theme";
-import { CAFES } from "../data/cafes";
+import { fetchCafes } from "../services/api";
 import CafePhoto from "../components/CafePhoto";
 import StarRating from "../components/StarRating";
 
 export default function LandingPage({ goLogin }) {
+  const [cafes, setCafes] = useState([]);
+  const [loadError, setLoadError] = useState("");
+
+  useEffect(() => {
+    fetchCafes()
+      .then((res) => setCafes(res.data))
+      .catch((err) => setLoadError(err.message));
+  }, []);
+
   return (
     <div style={{ background: C.cream, minHeight: "100vh", ...bodyFont }}>
       {/* Nav */}
@@ -77,7 +86,7 @@ export default function LandingPage({ goLogin }) {
           <div className="absolute right-[62px] top-[-6px] w-2 h-8 rounded-full opacity-60 steam-a" style={{ background: C.coffeeDeep }} />
           <div className="absolute right-[86px] top-[-10px] w-2 h-10 rounded-full opacity-60 steam-b" style={{ background: C.coffeeDeep }} />
 
-          {CAFES.slice(0, 3).map((cf, i) => (
+          {cafes.slice(0, 3).map((cf, i) => (
             <div
               key={cf.id}
               className="absolute rounded-2xl shadow-xl p-4 w-64"
@@ -136,8 +145,15 @@ export default function LandingPage({ goLogin }) {
             Lihat semua <ChevronRight size={16} />
           </button>
         </div>
+
+        {loadError && (
+          <p className="text-sm mb-6" style={{ color: C.danger }}>
+            Tidak bisa memuat data cafe: {loadError}. Pastikan Apache & MySQL di XAMPP aktif.
+          </p>
+        )}
+
         <div className="grid md:grid-cols-3 gap-6">
-          {CAFES.slice(0, 3).map((cf) => (
+          {cafes.slice(0, 3).map((cf) => (
             <div key={cf.id} className="rounded-2xl overflow-hidden shadow-sm" style={{ background: C.card, border: `1px solid ${C.latteDeep}` }}>
               <CafePhoto hue={cf.hue} className="h-36 w-full" />
               <div className="p-4">
@@ -165,8 +181,8 @@ export default function LandingPage({ goLogin }) {
       </section>
 
       <footer className="px-6 md:px-14 py-6 flex items-center justify-between text-xs" style={{ background: C.coffeeDark, color: C.latteDeep }}>
-        <span>© 2026 CoffeeZen. Prototype UI — data bersifat dummy.</span>
-        <span className="flex items-center gap-1"><Coffee size={12} /> Dibuat dengan React & Tailwind</span>
+        <span>© 2026 CoffeeZen. Data cafe & reservasi tersimpan di MySQL.</span>
+        <span className="flex items-center gap-1"><Coffee size={12} /> Dibuat dengan React, Tailwind & PHP</span>
       </footer>
     </div>
   );

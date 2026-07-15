@@ -1,28 +1,56 @@
-import React from "react";
-import { Calendar, MapPinned, Award } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Calendar, MapPinned, Award, Loader2 } from "lucide-react";
 import { C, displayFont } from "../constants/theme";
-import { CAFES } from "../data/cafes";
-import { RESERVATIONS } from "../data/reservations";
-import { USER } from "../data/user";
+import { useAuth } from "../context/AuthContext";
+import { fetchCafes, fetchReservations } from "../services/api";
 import CafePhoto from "../components/CafePhoto";
 import StarRating from "../components/StarRating";
 import TicketCard from "../components/TicketCard";
 
 export default function Dashboard({ openCafe, setPage }) {
-  const upcoming = RESERVATIONS.find((r) => r.status === "Akan Datang");
+  const { user } = useAuth();
+  const [cafes, setCafes] = useState([]);
+  const [reservations, setReservations] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    Promise.all([fetchCafes(), fetchReservations(user.token)])
+      .then(([cafesRes, resRes]) => {
+        setCafes(cafesRes.data);
+        setReservations(resRes.data);
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const upcoming = reservations.find((r) => r.status === "Akan Datang");
+  const activeCount = reservations.filter((r) => r.status === "Akan Datang").length;
+
+  if (loading) {
+    return (
+      <div className="p-8 flex items-center gap-2 text-sm" style={{ color: C.coffee }}>
+        <Loader2 size={16} className="animate-spin" /> Memuat dashboard...
+      </div>
+    );
+  }
+
+  if (error) {
+    return <p className="p-8 text-sm" style={{ color: C.danger }}>Gagal memuat data: {error}</p>;
+  }
 
   return (
     <div className="p-5 md:p-8 space-y-8">
       <div>
         <p className="text-sm" style={{ color: C.coffee }}>Selamat siang,</p>
-        <h2 className="text-2xl font-black" style={{ ...displayFont, color: C.ink }}>{USER.name.split(" ")[0]} ✋</h2>
+        <h2 className="text-2xl font-black" style={{ ...displayFont, color: C.ink }}>{user.name.split(" ")[0]} ✋</h2>
       </div>
 
       <div className="grid sm:grid-cols-3 gap-4">
         {[
-          { label: "Reservasi Aktif", value: "1", icon: Calendar },
-          { label: "Cafe Dikunjungi", value: "12", icon: MapPinned },
-          { label: "Poin Loyalti", value: USER.points, icon: Award },
+          { label: "Reservasi Aktif", value: activeCount, icon: Calendar },
+          { label: "Total Riwayat", value: reservations.length, icon: MapPinned },
+          { label: "Poin Loyalti", value: user.points, icon: Award },
         ].map((s, i) => (
           <div key={i} className="p-5 rounded-2xl flex items-center gap-4" style={{ background: C.card, border: `1px solid ${C.latteDeep}` }}>
             <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style={{ background: C.latte }}>
@@ -54,7 +82,7 @@ export default function Dashboard({ openCafe, setPage }) {
           <button onClick={() => setPage("cafelist")} className="text-xs font-bold" style={{ color: C.caramel }}>Lihat semua</button>
         </div>
         <div className="flex gap-4 overflow-x-auto pb-2">
-          {CAFES.slice(0, 4).map((cf) => (
+          {cafes.slice(0, 4).map((cf) => (
             <button
               key={cf.id}
               onClick={() => openCafe(cf.id)}
